@@ -1,18 +1,59 @@
+
 [
   {
-    "CaseName": "Reset_After_1_Item",
+    "CaseName": "Reset_With_0_Items",
+    "Items": [],
+    "FromCartPage": false,
+    "RefreshAfterReset": false
+  },
+  {
+    "CaseName": "Reset_With_1_Item",
     "Items": [
       "sauce-labs-backpack"
     ],
-    "RefreshAfterReset": true
+    "FromCartPage": false,
+    "RefreshAfterReset": false
   },
   {
-    "CaseName": "Reset_After_3_Items",
+    "CaseName": "Reset_With_2_Items",
+    "Items": [
+      "sauce-labs-backpack",
+      "sauce-labs-bike-light"
+    ],
+    "FromCartPage": false,
+    "RefreshAfterReset": false
+  },
+  {
+    "CaseName": "Reset_With_3_Items",
     "Items": [
       "sauce-labs-backpack",
       "sauce-labs-bike-light",
       "sauce-labs-onesie"
     ],
+    "FromCartPage": false,
     "RefreshAfterReset": true
+  },
+  {
+    "CaseName": "Reset_With_6_Items",
+    "Items": [
+      "sauce-labs-backpack",
+      "sauce-labs-bike-light",
+      "sauce-labs-onesie",
+      "sauce-labs-bolt-t-shirt",
+      "sauce-labs-fleece-jacket",
+      "test.allthethings()-t-shirt-(red)"
+    ],
+    "FromCartPage": false,
+    "RefreshAfterReset": true
+  },
+  {
+    "CaseName": "Reset_From_Cart_Page",
+    "Items": [
+      "sauce-labs-backpack",
+      "sauce-labs-bike-light"
+    ],
+    "FromCartPage": true,
+    "RefreshAfterReset": false
   }
 ]
+
