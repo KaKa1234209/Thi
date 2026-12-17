@@ -3,8 +3,8 @@ using OpenQA.Selenium;
 namespace SauceDemo.Exam.De09.Pages;
 
 /// <summary>
-/// Mẫu Page Object chuẩn: locator đặt trong field private, Test KHÔNG gọi trực tiếp locator.
-/// Nhóm tạo thêm các Page riêng (InventoryPage, CartPage, CheckoutPage...) tương tự mẫu này.
+/// Page Object cho trang Đăng nhập (https://www.saucedemo.com/).
+/// Toàn bộ locator đặt private, file Test không truy cập trực tiếp locator.
 /// </summary>
 public class LoginPage : BasePage
 {
@@ -15,7 +15,19 @@ public class LoginPage : BasePage
 
     public LoginPage(IWebDriver driver, int timeoutSeconds = 10) : base(driver, timeoutSeconds) { }
 
-    public void Open(string baseUrl) => Driver.Navigate().GoToUrl(baseUrl);
+    public void Open(string baseUrl)
+    {
+        Driver.Navigate().GoToUrl(baseUrl);
+        WaitForPageLoaded();
+    }
+
+    public void WaitForPageLoaded()
+    {
+        WaitVisible(_loginButton);
+    }
+
+    public bool IsLoginFormDisplayed() =>
+        IsElementVisible(_usernameInput) && IsElementVisible(_passwordInput) && IsElementVisible(_loginButton);
 
     public void Login(string username, string password)
     {
