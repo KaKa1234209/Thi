@@ -7,11 +7,8 @@ using SauceDemo.Exam.De09.Config;
 namespace SauceDemo.Exam.De09.Tests;
 
 /// <summary>
-/// Lớp cơ sở cho mọi Test Fixture (Y5 & Y6).
-/// Nhiệm vụ nhóm:
-/// - Khởi tạo ChromeDriver theo cấu hình từ appsettings.json (Headless, WindowSize).
-/// - Ghi log bắt đầu/kết thúc từng test bằng TestContext.Progress.WriteLine.
-/// - Tự động chụp ảnh màn hình vào thư mục screenshots/ khi test FAIL.
+/// Base fixture: đọc cấu hình, tạo driver riêng cho từng test,
+/// ghi log và chụp screenshot khi test thất bại.
 /// </summary>
 public abstract class BaseTest
 {
@@ -22,6 +19,14 @@ public abstract class BaseTest
     public void BaseSetUp()
     {
         Settings = TestSettings.Load();
+
+        if (!string.Equals(Settings.Browser, "Chrome",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new NotSupportedException(
+                $"Browser '{Settings.Browser}' chưa được cấu hình. Hiện tại chỉ hỗ trợ Chrome.");
+        }
+
         var options = new ChromeOptions();
 
         if (Settings.Headless)
@@ -34,19 +39,73 @@ public abstract class BaseTest
         options.AddArgument("--disable-dev-shm-usage");
 
         Driver = new ChromeDriver(options);
-        TestContext.Progress.WriteLine($"[START] {TestContext.CurrentContext.Test.Name} | Headless={Settings.Headless}");
+        TestContext.Progress.WriteLine(
+            $"[START] {TestContext.CurrentContext.Test.Name} | Browser={Settings.Browser} | Headless={Settings.Headless}");
     }
 
     [TearDown]
     public void BaseTearDown()
     {
         var outcome = TestContext.CurrentContext.Result.Outcome.Status;
-        TestContext.Progress.WriteLine($"[END]   {TestContext.CurrentContext.Test.Name} | Status={outcome}");
+        TestContext.Progress.WriteLine(
+            $"[END] {TestContext.CurrentContext.Test.Name} | Status={outcome}");
 
-        // TODO (Thành viên 3): Hoàn thiện cơ chế chụp ảnh màn hình khi outcome == TestStatus.Failed
-        // lưu vào thư mục screenshots/ với tên file gồm tên test + timestamp.
+        try
+        {
+            if (outcome == TestStatus.Failed && Driver is not null)
+            {
+                SaveFailureScreenshot();
+            }
+        }
+        catch (Exception ex)
+        {
+            TestContext.Progress.WriteLine(
+                $"[SCREENSHOT ERROR] Không thể chụp ảnh: {ex.Message}");
+        }
+        finally
+        {
+            if (Driver is not null)
+            {
+                try { Driver.Quit(); }
+                catch (WebDriverException) { /* Driver có thể đã đóng. */ }
+                finally { Driver.Dispose(); }
+            }
+        }
+    }
 
-        Driver?.Quit();
-        Driver?.Dispose();
+    private void SaveFailureScreenshot()
+    {
+        var screenshotDirectory = Path.Combine(FindProjectDirectory(), "screenshots");
+        Directory.CreateDirectory(screenshotDirectory);
+
+        var safeTestName = string.Concat(
+            TestContext.CurrentContext.Test.Name
+                .Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
+
+        var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+        var screenshotPath = Path.Combine(
+            screenshotDirectory, $"{safeTestName}_{timestamp}.png");
+
+        var screenshot = ((ITakesScreenshot)Driver).GetScreenshot();
+        screenshot.SaveAsFile(screenshotPath);
+
+        TestContext.Progress.WriteLine($"[SCREENSHOT] {screenshotPath}");
+    }
+
+    private static string FindProjectDirectory()
+    {
+        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+
+        while (directory is not null)
+        {
+            if (directory.GetFiles("*.csproj").Length > 0)
+            {
+                return directory.FullName;
+            }
+
+            directory = directory.Parent;
+        }
+
+        return TestContext.CurrentContext.TestDirectory;
     }
 }
