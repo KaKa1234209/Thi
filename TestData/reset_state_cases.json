@@ -1,0 +1,18 @@
+[
+  {
+    "CaseName": "Reset_After_1_Item",
+    "Items": [
+      "sauce-labs-backpack"
+    ],
+    "RefreshAfterReset": true
+  },
+  {
+    "CaseName": "Reset_After_3_Items",
+    "Items": [
+      "sauce-labs-backpack",
+      "sauce-labs-bike-light",
+      "sauce-labs-onesie"
+    ],
+    "RefreshAfterReset": true
+  }
+]
