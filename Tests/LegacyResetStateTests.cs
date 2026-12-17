@@ -3,6 +3,11 @@ using SauceDemo.Exam.De09.Pages;
 
 namespace SauceDemo.Exam.De09.Tests;
 
+/// <summary>
+/// Bộ kiểm thử tự động cho tính năng duy trì giỏ hàng và Reset App State (Câu 2 - TV2).
+/// Đã tái cấu trúc từ code legacy: xóa hoàn toàn Thread.Sleep, không dùng locator trực tiếp,
+/// kế thừa BaseTest và áp dụng Page Object Model (POM) kèm chờ tường minh (WebDriverWait).
+/// </summary>
 [TestFixture]
 [Parallelizable(ParallelScope.Fixtures)]
 public class LegacyResetStateTests : BaseTest
@@ -10,6 +15,9 @@ public class LegacyResetStateTests : BaseTest
     private const string StandardUser = "standard_user";
     private const string StandardPassword = "secret_sauce";
 
+    /// <summary>
+    /// Khởi tạo bộ Page Object dùng chung cho từng kịch bản test.
+    /// </summary>
     private (LoginPage Login, InventoryPage Inventory, CartPage Cart, BurgerMenuPage Menu) CreatePages()
     {
         return (
@@ -20,6 +28,9 @@ public class LegacyResetStateTests : BaseTest
         );
     }
 
+    /// <summary>
+    /// Mở trang chủ, đăng nhập bằng tài khoản chuẩn và chờ trang Inventory tải xong.
+    /// </summary>
     private void LoginAsStandardUser(LoginPage loginPage, InventoryPage inventoryPage)
     {
         loginPage.Open(Settings.BaseUrl);
@@ -27,6 +38,10 @@ public class LegacyResetStateTests : BaseTest
         inventoryPage.WaitForPageLoaded();
     }
 
+    /// <summary>
+    /// Luồng 1: Thêm nhiều sản phẩm -> điều hướng qua Cart -> quay lại Inventory
+    /// và xác nhận số lượng trên icon giỏ hàng vẫn được giữ nguyên.
+    /// </summary>
     [Test]
     public void CartPersistence_AcrossNavigation_KeepsItemCount()
     {
@@ -54,6 +69,10 @@ public class LegacyResetStateTests : BaseTest
         Assert.That(inventoryPage.GetCartBadgeCount(), Is.EqualTo(itemsToAdd.Length));
     }
 
+    /// <summary>
+    /// Luồng 2: Thêm sản phẩm -> Đăng xuất -> Đăng nhập lại cùng tài khoản & Refresh trang
+    /// để xác nhận trạng thái giỏ hàng vẫn được duy trì (lưu trong localStorage của trình duyệt).
+    /// </summary>
     [Test]
     public void CartPersistence_AfterLogoutAndRelogin_AndRefresh_KeepsCartState()
     {
@@ -86,6 +105,10 @@ public class LegacyResetStateTests : BaseTest
         Assert.That(cartPage.GetCartItemCount(), Is.EqualTo(itemsToAdd.Length));
     }
 
+    /// <summary>
+    /// Luồng 3: Thêm sản phẩm -> mở Burger Menu -> dùng Explicit Wait bấm Reset App State
+    /// -> xác nhận badge giỏ hàng biến mất và trang /cart.html có 0 sản phẩm.
+    /// </summary>
     [Test]
     public void ResetAppState_ClearsBadgeAndCartItems()
     {
@@ -115,6 +138,11 @@ public class LegacyResetStateTests : BaseTest
         Assert.That(cartPage.GetCartItemCount(), Is.EqualTo(0));
     }
 
+    /// <summary>
+    /// Luồng 4: Kiểm tra hành vi thực tế của SauceDemo sau khi Reset App State và Refresh trang.
+    /// Ngay sau khi Reset, giỏ hàng đã trống nhưng các nút Remove trên Inventory chưa tự cập nhật lại;
+    /// sau khi Refresh trang, toàn bộ 6 nút sản phẩm phải quay về trạng thái Add to cart.
+    /// </summary>
     [Test]
     public void ResetAppState_AfterRefresh_RestoresAddToCartButtons()
     {
@@ -137,6 +165,7 @@ public class LegacyResetStateTests : BaseTest
         burgerMenu.CloseMenu();
         inventoryPage.WaitForCartBadgeDisappear();
 
+        // Trên saucedemo.com, nút Remove chỉ đồng bộ lại thành Add to cart sau khi tải lại trang.
         TestContext.Progress.WriteLine("[STEP] Refresh Inventory page and verify all product buttons revert to Add to cart");
         inventoryPage.Refresh();
         Assert.That(inventoryPage.GetCartBadgeCount(), Is.EqualTo(0));
